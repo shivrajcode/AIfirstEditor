@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import EditorCore
 import Foundation
 import Testing
@@ -33,21 +33,30 @@ private func makeClip(_ name: String, seconds: Int = 4, width: Int = 2560, heigh
     }
     let red = frame(0xFFE0_2020), blue = frame(0xFF20_20E0)
     let fmt = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
-    for n in 0..<(seconds * 30) {
-        while !v.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
-        ad.append(n < seconds * 15 ? red : blue, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: 30))
-        let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 1600)!
-        b.frameLength = 1600
-        for i in 0..<1600 { let t = Double(n * 1600 + i) / 48_000; b.floatChannelData![0][i] = (1..<2).contains(t) ? Float(sin(t * 2764)) * 0.5 : 0 }
-        var s: CMSampleBuffer?
-        CMSampleBufferCreate(allocator: nil, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: fmt.formatDescription, sampleCount: 1600, sampleTimingEntryCount: 1,
-                             sampleTimingArray: [CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 48_000), presentationTimeStamp: CMTime(value: CMTimeValue(n * 1600), timescale: 48_000), decodeTimeStamp: .invalid)],
-                             sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &s)
-        CMSampleBufferSetDataBufferFromAudioBufferList(s!, blockBufferAllocator: nil, blockBufferMemoryAllocator: nil, flags: 0, bufferList: b.audioBufferList)
-        while !a.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
-        a.append(s!)
-    }
-    v.markAsFinished(); a.markAsFinished()
+    // Both tracks are fed independently: the writer may refuse one until it has more of the other.
+    async let video: Void = {
+        for n in 0..<(seconds * 30) {
+            while !v.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
+            ad.append(n < seconds * 15 ? red : blue, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: 30))
+        }
+        v.markAsFinished()
+    }()
+    async let audio: Void = {
+        for n in 0..<(seconds * 30) {
+            let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 1600)!
+            b.frameLength = 1600
+            for i in 0..<1600 { let t = Double(n * 1600 + i) / 48_000; b.floatChannelData![0][i] = (1..<2).contains(t) ? Float(sin(t * 2764)) * 0.5 : 0 }
+            var s: CMSampleBuffer?
+            CMSampleBufferCreate(allocator: nil, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: fmt.formatDescription, sampleCount: 1600, sampleTimingEntryCount: 1,
+                                 sampleTimingArray: [CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 48_000), presentationTimeStamp: CMTime(value: CMTimeValue(n * 1600), timescale: 48_000), decodeTimeStamp: .invalid)],
+                                 sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &s)
+            CMSampleBufferSetDataBufferFromAudioBufferList(s!, blockBufferAllocator: nil, blockBufferMemoryAllocator: nil, flags: 0, bufferList: b.audioBufferList)
+            while !a.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
+            a.append(s!)
+        }
+        a.markAsFinished()
+    }()
+    _ = try await (video, audio)
     await w.finishWriting()
     return url
 }
