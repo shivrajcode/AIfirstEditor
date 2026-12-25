@@ -1,34 +1,69 @@
-<img src="assets/icon.svg" width="72" alt="AIFirstEditor icon">
+<div align="center">
+
+<img src="assets/icon.svg" width="84" alt="AIFirstEditor icon">
 
 # AIFirstEditor
 
-A native video editor for Mac with an AI editor in the side panel. Cut by hand on the timeline, or say what you want and watch the timeline change. Every AI edit is an ordinary edit you can undo.
+**The video editor for Mac you can talk to.**
+
+Cut by hand on a real timeline, or type what you want and watch the timeline change.
+
+[**Website**](https://shivrajcode.github.io/AIfirstEditor/) · [**Download for Mac**](https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg) · [All releases](https://github.com/shivrajcode/AIfirstEditor/releases)
+
+[![Build and publish](https://github.com/shivrajcode/AIfirstEditor/actions/workflows/release.yml/badge.svg)](https://github.com/shivrajcode/AIfirstEditor/actions/workflows/release.yml)
+
+macOS 26 or later · Apple silicon · about 9 MB
+
+<a href="https://shivrajcode.github.io/AIfirstEditor/"><img src="docs/screenshots/editor-with-chat.webp" alt="The editor: media library, video preview, AI chat and a timeline with captions, two video tracks and music"></a>
+
+</div>
+
+This is a real edit from one message: *"Cut the pauses and the um. Add bold captions, cut in the beach and ocean shots, and put soft music underneath."* It took 20 seconds, and the clip went from 19.2 to 10.3 seconds. Every AI edit is an ordinary edit, so you can change it by hand or undo it.
 
 ## What it does
 
-- **Timeline editing:** split, trim, move, copy, duplicate, close gaps, speed, freeze frames, detached audio, markers, layers, transitions.
-- **Text-based editing:** speech is transcribed on the Mac; delete words to cut the video, or remove pauses and filler words in one step.
-- **Captions, titles, colour and effects**, drawn by the same renderer in the preview and the export.
-- **Export** up to 4K in H.264, HEVC or ProRes using the Mac's hardware encoder.
-- **AI chat** with Claude, ChatGPT, or any service that speaks the OpenAI chat format, including models running on your own Mac.
-- **Several projects at once** in tabs and windows, each with its own chat, so more than one AI can work at a time.
+### Edit by deleting words
 
-## Requirements
+Speech is turned into text on your Mac. Delete a word and it is cut from the video. Pauses go in one click, and so do filler words like "um".
 
-- macOS 26 or later on Apple silicon
-- Swift 6.2 or later: the Command Line Tools are enough (`xcode-select --install`), full Xcode is optional
+<img src="docs/screenshots/transcript.webp" alt="Transcript panel with the word being spoken highlighted next to the video">
 
-## Build and run
+### Captions that follow the voice
 
-```sh
-scripts/build-app.sh --open    # builds dist/AIFirstEditor.app and opens it
-scripts/test.sh                # runs the tests
-scripts/snapshot.sh home home.png   # draws a screen to a PNG without opening a window
-```
+Six styles light up each word as it is spoken. Change the size, position, colors and wording. Captions stay in time when you cut or change speed.
 
-## Connect an AI
+<img src="docs/screenshots/captions.webp" alt="Captions panel with style presets, size, position and color controls">
 
-Open **Settings › AI connections**.
+### One project, every shape
+
+Switch between 16:9, 9:16, 1:1, 4:5 and 21:9 at any time. Add effects, color changes, titles and transitions.
+
+<img src="docs/screenshots/vertical.webp" alt="The same project as a vertical 9:16 video, with the effects panel open">
+
+### Dark or light
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/main-window.webp" alt="Home screen in the dark theme with a prompt box, recent projects and styles"></td>
+<td width="50%"><img src="docs/screenshots/light.webp" alt="The editor in the light theme with the styles panel open"></td>
+</tr>
+</table>
+
+### And the rest
+
+- **Timeline:** split, trim, move, copy, close gaps, speed, freeze frames, detached audio, markers, transitions, and as many video and audio tracks as you need.
+- **Export:** up to 4K in H.264, HEVC or ProRes, using the Mac's own video hardware.
+- **Several projects at once:** in tabs and windows, each with its own chat. The AI keeps working while the chat is hidden.
+
+## Install
+
+1. [Download the app](https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg), open the file and drag **AIFirstEditor** to **Applications**.
+2. Open it. macOS will block it the first time, because the app is **not notarized by Apple yet**.
+3. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+
+## Connect your AI
+
+Open **Settings › AI connections**. You can edit by hand without any AI.
 
 | Option | What you need |
 |---|---|
@@ -37,20 +72,29 @@ Open **Settings › AI connections**.
 | Claude API, OpenAI API | Your own API key, kept in the macOS Keychain |
 | Other | The address of an OpenAI-compatible service such as Gemini, OpenRouter, Ollama or LM Studio, and a key if it needs one |
 
-What the AI receives: your message, the project's structure, the transcript, and small still frames when it asks to look at the footage. Video files themselves are not uploaded. With a local model nothing leaves the Mac.
+**What the AI receives:** your message, the project's structure, the transcript, and small still frames when it asks to look at the footage. Video files are not uploaded. With a model running on your own Mac, nothing leaves it.
 
-## Keys
+## Keyboard shortcuts
 
 | Key | Action | Key | Action |
 |---|---|---|---|
 | Space, K | Play or pause | S | Split at playhead |
-| ← → | One frame (⇧ ten) | Q / W | Trim start / end to playhead |
+| ← → | One frame (⇧ for ten) | Q / W | Trim start / end to playhead |
 | ↑ ↓ | Previous / next cut | F | Freeze frame |
 | ⌥← ⌥→ | Nudge selection | M | Marker |
 | ⌫ | Delete | N / R | Snapping / close gaps |
 | ⌘E | Export | ⌘0 | Fit timeline |
+| ⌘J | Show or hide the AI chat | ⇧⌘T / ⌥⌘T | Add a video / audio track |
 
-## Where things are
+## Build it yourself
+
+You need Swift 6.2 or later. The Command Line Tools are enough (`xcode-select --install`), full Xcode is optional.
+
+```sh
+scripts/build-app.sh --open         # builds dist/AIFirstEditor.app and opens it
+scripts/test.sh                     # runs the tests
+scripts/snapshot.sh home home.png   # draws a screen to a PNG without opening a window
+```
 
 | Folder | Contents |
 |---|---|
@@ -58,7 +102,12 @@ What the AI receives: your message, the project's structure, the transcript, and
 | `Sources/EditorEngine` | Playback, rendering, export, transcription, saving |
 | `Sources/EditorAI` | The editing tools, the local tool server and the AI connections |
 | `Sources/AIFirstEditor` | The app's interface |
+| `site` | The website |
 
 Projects are saved in `~/Library/Application Support/AIFirstEditor`. Footage stays where it is and is never changed.
 
-Why it is built this way: [docs/tech-stack.md](docs/tech-stack.md).
+**Automatic releases:** every merge to `main` runs the tests on GitHub, builds the app, publishes a release and updates the website. Why the app is native Swift: [docs/tech-stack.md](docs/tech-stack.md).
+
+## Credits
+
+Footage in the pictures: [Oregon Coast Odyssey](https://commons.wikimedia.org/wiki/File:Oregon_Coast_Odyssey-_FPV_Drone_Captures_Stunning_Ocean_Views.webm) by EagleView, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped and edited.

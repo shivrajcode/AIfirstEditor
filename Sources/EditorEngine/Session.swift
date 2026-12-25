@@ -102,7 +102,7 @@ import UniformTypeIdentifiers
     // MARK: Visibility
 
     public func appear() { isVisible = true; playback.show(project, force: true) }
-    public func disappear() { isVisible = false; playback.suspend() }
+    public func disappear() { isVisible = false; playback.suspend(); saveNow() }
 
     // MARK: Media
 
@@ -204,8 +204,6 @@ import UniformTypeIdentifiers
         saveNow()
         isVisible = false
         playback.tearDown()
-        let p = project
-        Task.detached(priority: .utility) { await ProjectStore.writePoster(p) }
     }
 }
 
@@ -213,11 +211,14 @@ import UniformTypeIdentifiers
 @MainActor @Observable public final class ProjectStore {
     public struct Summary: Identifiable, Hashable, Codable, Sendable {
         public var id: UUID, name: String, modifiedAt: Date, duration: MediaTime
+        /// When the cover picture was drawn, so a card notices a new one.
+        public var posterDate: Date?
         public var poster: URL { ProjectStore.folder(id).appending(path: "poster.jpg") }
     }
     public static let shared = ProjectStore()
     public private(set) var summaries: [Summary] = []
     @ObservationIgnored private var open: [UUID: EditorSession] = [:]
+    @ObservationIgnored private var posters: Task<Void, Never>?
 
     nonisolated public static func folder(_ id: UUID) -> URL { AppFolders.projects.appending(path: id.uuidString) }
 
@@ -227,9 +228,34 @@ import UniformTypeIdentifiers
             return dirs.compactMap { d in UUID(uuidString: d.lastPathComponent).flatMap { try? Self.read($0) }.map(Self.summary) }
         }.value
         summaries = list.sorted { $0.modifiedAt > $1.modifiedAt }
+        drawPosters()
     }
 
-    nonisolated private static func summary(_ p: Project) -> Summary { .init(id: p.id, name: p.name, modifiedAt: p.modifiedAt, duration: p.duration) }
+    /// Draws missing or outdated cover pictures one at a time, newest project first, while Home is already usable.
+    private func drawPosters() {
+        guard posters == nil else { return }
+        let ids = summaries.prefix(24).map(\.id)
+        posters = Task(priority: .utility) {
+            defer { posters = nil }
+            for id in ids {
+                let date = await Task.detached(priority: .utility) { () -> Date? in
+                    guard Self.posterIsOld(id), let p = try? Self.read(id) else { return nil }
+                    await Self.writePoster(p)
+                    return Self.fileDate(id, "poster.jpg")
+                }.value
+                if let date, let i = summaries.firstIndex(where: { $0.id == id }) { summaries[i].posterDate = date }
+            }
+        }
+    }
+    nonisolated private static func fileDate(_ id: UUID, _ name: String) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: folder(id).appending(path: name).path))?[.modificationDate] as? Date
+    }
+    nonisolated static func posterIsOld(_ id: UUID) -> Bool {
+        guard let drawn = fileDate(id, "poster.jpg") else { return true }
+        return fileDate(id, "project.json").map { $0 > drawn } ?? false
+    }
+
+    nonisolated private static func summary(_ p: Project) -> Summary { .init(id: p.id, name: p.name, modifiedAt: p.modifiedAt, duration: p.duration, posterDate: fileDate(p.id, "poster.jpg")) }
 
     public func noteSaved(_ p: Project) {
         summaries.removeAll { $0.id == p.id }

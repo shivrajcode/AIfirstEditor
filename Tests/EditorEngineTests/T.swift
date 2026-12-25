@@ -190,4 +190,16 @@ private func isBlack(_ p: (r: Int, g: Int, b: Int)) -> Bool { p.r + p.g + p.b < 
         _ = try await FrameGrabber.image(s1.project, at: s(0.5), maxSide: 320)
         ProjectStore.shared.close(s1.id)
     }
+
+    @Test func homeDrawsCoversWithoutClosingTheProject() async throws {
+        let url = try await makeClip("cover.mov", width: 320, height: 180)
+        let s1 = ProjectStore.shared.create(name: "Cover")
+        await s1.importMedia([url], place: true)
+        s1.appear(); s1.disappear()
+        #expect(ProjectStore.posterIsOld(s1.id))
+        await ProjectStore.shared.refresh()
+        for _ in 0..<100 where ProjectStore.posterIsOld(s1.id) { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(!ProjectStore.posterIsOld(s1.id))
+        ProjectStore.shared.close(s1.id)
+    }
 }

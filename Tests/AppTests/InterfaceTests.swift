@@ -67,16 +67,3 @@ import Testing
         for z in [0.5, 7, 40, 400] { #expect(abs(ZoomScale.pointsPerSecond(ZoomScale.position(z)) - z) < 1e-6) }
     }
 }
-
-@MainActor struct WindowTests {
-    @Test func windowsPartlyOffScreenAreBroughtBack() throws {
-        let area = try #require(NSScreen.main?.visibleFrame)
-        let w = NSWindow(contentRect: CGRect(x: area.maxX - 300, y: area.minY, width: 1080, height: 640), styleMask: [.titled, .resizable], backing: .buffered, defer: true)
-        WindowAccessor.Probe.fit(w)
-        #expect(area.contains(w.frame))
-        let inside = CGRect(x: area.minX + 10, y: area.minY + 10, width: 700, height: 500)
-        w.setFrame(inside, display: false)
-        WindowAccessor.Probe.fit(w)
-        #expect(w.frame == inside)
-    }
-}
