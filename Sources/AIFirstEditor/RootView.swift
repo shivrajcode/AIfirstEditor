@@ -23,7 +23,7 @@ struct RootView: View {
     }
 }
 
-private struct WindowAccessor: NSViewRepresentable {
+struct WindowAccessor: NSViewRepresentable {
     let w: WindowModel
     func makeNSView(context: Context) -> Probe { Probe(w) }
     func updateNSView(_ v: Probe, context: Context) {}
@@ -31,10 +31,17 @@ private struct WindowAccessor: NSViewRepresentable {
         let w: WindowModel
         init(_ w: WindowModel) { self.w = w; super.init(frame: .zero) }
         required init?(coder: NSCoder) { fatalError() }
+        /// SwiftUI can open the first window at its smallest size and partly off the screen. A window that is fully visible is left alone.
+        static func fit(_ window: NSWindow) {
+            guard let area = (window.screen ?? NSScreen.main)?.visibleFrame, !area.insetBy(dx: -4, dy: -4).contains(window.frame) else { return }
+            let size = CGSize(width: min(1440, area.width - 24), height: min(900, area.height - 24))
+            window.setFrame(CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2, width: size.width, height: size.height), display: true)
+        }
         override func viewDidMoveToWindow() {
             guard let window, w.window !== window else { return }
             w.window = window
             window.isMovableByWindowBackground = false
+            DispatchQueue.main.async { Self.fit(window) }
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [w] _ in MainActor.assumeIsolated { AppModel.shared.remove(w) } }
             DispatchQueue.main.async { [w] in AppModel.shared.add(w) }
         }
