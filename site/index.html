@@ -3,91 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIFirstEditor: a video editor for Mac with an AI editor built in</title>
-<meta name="description" content="Cut video by hand on the timeline, or say what you want and watch the timeline change. For macOS 26 or later on Apple silicon.">
+<title>AIFirstEditor: edit video by asking</title>
+<meta name="description" content="A video editor for Mac. Type what you want and watch the timeline change, or cut it by hand. For macOS 26 or later on Apple silicon.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d0d0d">
 <link rel="canonical" href="https://shivrajcode.github.io/AIfirstEditor/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AIFirstEditor">
-<meta property="og:title" content="AIFirstEditor: a video editor for Mac with an AI editor built in">
-<meta property="og:description" content="Cut video by hand on the timeline, or say what you want and watch the timeline change.">
+<meta property="og:title" content="AIFirstEditor: edit video by asking">
+<meta property="og:description" content="A video editor for Mac. Type what you want and watch the timeline change, or cut it by hand.">
 <meta property="og:url" content="https://shivrajcode.github.io/AIfirstEditor/">
 <meta property="og:image" content="https://shivrajcode.github.io/AIfirstEditor/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The AIFirstEditor window with the media library, the preview and the AI chat.">
+<meta property="og:image:alt" content="The AIFirstEditor window with a captioned beach video, the AI chat and the timeline.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 :root {
   --window: #0d0d0d; --panel: #191919; --raised: #262626; --line: #2e2e2e;
   --text: #f2f2f2; --muted: #a6a6a6; --accent: #67d4bf;
   --serif: ui-serif, "New York", Charter, Georgia, serif;
+  --gutter: clamp(18px, 4vw, 48px);
 }
 * { box-sizing: border-box; }
 html { background: var(--window); -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
-body { margin: 0; color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif; }
-.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
-h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; padding: 0; }
-h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.015em; text-wrap: balance; }
-h1 { font-size: clamp(2.4rem, 5vw, 3.9rem); line-height: 1.08; }
-h2 { font-size: clamp(1.75rem, 3vw, 2.3rem); line-height: 1.15; }
+body { margin: 0; color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif; overflow-x: clip; }
+.wrap { width: min(1240px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+h1, h2, h3, p, ol, ul, dl, dd, figure, blockquote { margin: 0; padding: 0; }
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.018em; text-wrap: balance; }
+h1 { font-size: clamp(3rem, 8.2vw, 6.25rem); line-height: 1; letter-spacing: -0.03em; }
+h2 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); line-height: 1.08; }
 h3 { font-size: 1.0625rem; font-weight: 600; }
 p { text-wrap: pretty; }
+img { display: block; max-width: 100%; height: auto; }
 a { color: var(--accent); text-underline-offset: 0.18em; }
 a:hover { color: var(--text); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-.muted { color: var(--muted); }
-.skip { position: absolute; left: 24px; top: -80px; background: var(--text); color: #111; padding: 10px 16px; border-radius: 9px; z-index: 1; }
+.muted, .say p { color: var(--muted); }
+.skip { position: absolute; left: 24px; top: -80px; background: var(--text); color: #111; padding: 10px 16px; border-radius: 9px; z-index: 2; }
 .skip:focus { top: 16px; color: #111; }
 
-header { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 1.125rem; }
-.brand img { display: block; border-radius: 8px; }
-header a { display: inline-block; padding: 10px 0; }
+.brand img { border-radius: 8px; }
+header nav { display: flex; gap: clamp(16px, 3vw, 32px); }
+header nav a { color: var(--muted); padding: 10px 0; text-decoration: none; font-size: 0.9375rem; }
+header nav a:hover { color: var(--text); }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 88px); align-items: center; padding-block: clamp(36px, 6vw, 76px) clamp(48px, 6vw, 80px); }
-.lead { font-size: 1.1875rem; color: var(--muted); margin-top: 22px; max-width: 34em; }
-.download { display: inline-block; margin-top: 32px; padding: 17px 34px; border-radius: 13px; background: var(--text); color: #111; font-size: 1.1875rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.download { display: inline-block; padding: 17px 36px; border-radius: 14px; background: var(--text); color: #111; font-size: 1.1875rem; font-weight: 600; line-height: 1.3; text-decoration: none; }
 .download:hover { background: #fff; color: #111; }
-.download:focus-visible { border-radius: 13px; }
-.facts { margin-top: 20px; font-size: 0.9375rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.facts strong { color: var(--text); font-weight: 500; }
+.download:focus-visible { border-radius: 14px; }
+.facts, .say .facts { font-size: 0.9375rem; color: var(--muted); text-wrap: balance; font-variant-numeric: tabular-nums; }
 
-.install { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px, 2.6vw, 32px); }
-.install h2 { font-family: inherit; font-size: 1.1875rem; font-weight: 600; letter-spacing: 0; }
-.install p { font-size: 0.9375rem; color: var(--muted); margin-top: 8px; }
-.install ol { list-style: none; counter-reset: step; margin-top: 18px; display: grid; gap: 14px; font-size: 0.9375rem; }
-.install li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; gap: 12px; }
-.install li::before { content: counter(step); height: 26px; border-radius: 7px; background: var(--raised); color: var(--accent); text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 26px; }
-.install ol + p { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* A window keeps the app's own rounded corners at any size; a detail is a part cut out of one. */
+.window, .detail { box-shadow: 0 0 0 1px #ffffff1f, 0 2px 6px #0008, 0 40px 90px -20px #000; }
+.window { width: 100%; border-radius: 1.1% / 1.75%; }
+.detail { width: 100%; border-radius: clamp(10px, 1.2vw, 16px); }
 
-.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: clamp(8px, 1.2vw, 16px); background: var(--panel); }
-section { padding-block: clamp(56px, 8vw, 104px); }
-.shot-first { padding-block: 0; }
-.features { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 36px 48px; margin-top: 40px; }
+.hero { text-align: center; padding-top: clamp(44px, 7vw, 92px); }
+.hero .lead { font-size: clamp(1.125rem, 1.7vw, 1.375rem); color: var(--muted); max-width: 31em; margin: 26px auto 34px; line-height: 1.5; }
+.hero .facts { margin-top: 20px; }
+.facts > :not(br) { display: inline-block; }
+.stage { position: relative; margin-top: clamp(48px, 6vw, 80px); perspective: 1800px; }
+/* The light around the window is the video frame itself, blurred. */
+.stage::before { content: ""; position: absolute; inset: -4% -6% 12%; background: url(img/glow.webp) center / 100% 100%; filter: blur(80px) saturate(1.3); opacity: 0.42; }
+.stage img { position: relative; }
+
+section { padding-block: clamp(56px, 7.4vw, 106px); }
+.say { display: grid; gap: 18px; align-content: center; }
+.say p { font-size: 1.125rem; max-width: 34em; }
+.centre { text-align: center; justify-items: center; margin-bottom: clamp(36px, 5vw, 64px); }
+
+.message { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(40px, 7vw, 112px); align-items: center; padding-top: clamp(80px, 11vw, 160px); }
+.message .detail { max-width: 440px; margin-inline: auto; }
+blockquote { font-family: var(--serif); font-size: clamp(1.6rem, 3.1vw, 2.5rem); line-height: 1.24; letter-spacing: -0.012em; text-wrap: pretty; margin-top: 22px; }
+.message h2 { font-family: inherit; font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--accent); }
+.lengths { margin: 40px 0 22px; display: grid; gap: 10px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.lengths div { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: center; }
+.lengths dt { color: var(--muted); }
+.lengths dd { width: calc(var(--of) * 100%); padding: 8px 12px; border-radius: 8px; background: var(--raised); }
+.lengths .after dd { background: #477c60; }
+
+.split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: clamp(32px, 4.6vw, 68px); align-items: center; }
+.split.flip { grid-template-columns: minmax(0, 9fr) minmax(0, 4fr); }
+.split h2 { font-size: clamp(2.1rem, 3.5vw, 2.9rem); }
+.split.flip .say { order: 2; }
+
+.shapes { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 18px clamp(18px, 3vw, 36px); margin-top: 10px; padding: 0; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.shapes li { display: grid; justify-items: center; gap: 8px; }
+.shapes li::before { content: ""; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 1.5px solid var(--muted); border-radius: 4px; }
+.shapes .on { color: var(--text); }
+.shapes .on::before { border-color: var(--accent); background: #67d4bf2e; }
+.shape-shot { max-width: 1000px; margin-inline: auto; }
+
+.features { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 32px clamp(28px, 4.5vw, 56px); margin-top: clamp(36px, 5vw, 60px); }
 .features p { color: var(--muted); margin-top: 6px; }
-.start { padding-top: 0; }
-.start h2 + p { color: var(--muted); max-width: 40em; margin: 14px 0 36px; }
-.ai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px 64px; border-top: 1px solid var(--line); }
-.ai div { display: grid; gap: 16px; max-width: 42em; }
+
+.themes { position: relative; }
+.themes img + img { position: absolute; inset: 0; clip-path: polygon(0 0, var(--a, 58%) 0, calc(var(--a, 58%) - 16%) 100%, 0 100%); }
+
+.ai { border-block: 1px solid var(--line); background: #121212; }
+.ai .features { margin-top: 44px; }
+.ai .features + p { margin-top: 48px; max-width: 46em; }
+
+.get { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
+.get .say { justify-items: start; }
+.get .download { margin-top: 10px; }
+.install { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px, 2.8vw, 36px); }
+.install h3 { font-size: 1.1875rem; }
+.install p { font-size: 0.9375rem; color: var(--muted); margin-top: 8px; }
+.install ol { list-style: none; counter-reset: step; margin-top: 20px; display: grid; gap: 14px; }
+.install li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; gap: 12px; font-size: 0.9875rem; }
+.install li::before { content: counter(step); height: 26px; border-radius: 7px; background: var(--raised); color: var(--accent); text-align: center; font-weight: 600; font-size: 0.875rem; line-height: 26px; }
+.install ol + p { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+
 footer { border-top: 1px solid var(--line); padding-block: 32px 48px; font-size: 0.875rem; color: var(--muted); display: grid; gap: 12px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 footer nav a { padding: 6px 0; }
 code { font: 0.8125rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
 
-@media (max-width: 860px) {
-  .hero, .ai { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .split, .split.flip, .message, .get { grid-template-columns: minmax(0, 1fr); }
+  .split.flip .say { order: 0; }
 }
-@media (max-width: 480px) {
-  .wrap { width: calc(100% - 36px); }
-  .download { display: block; text-align: center; }
+@media (max-width: 600px) {
+  .download { display: block; text-align: center; width: 100%; }
+  /* Too small to read whole, so show the middle of the window and let the sides run off the screen. */
+  .stage img { width: 680px; max-width: none; margin-left: calc(50% - 340px); }
+  .split .detail { max-width: 400px; margin-inline: auto; }
+  .home { border-radius: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .download, a { transition: background-color 0.15s, color 0.15s; }
+  @supports (animation-timeline: view()) {
+    .stage img { transform-origin: 50% 0; animation: settle linear both; animation-timeline: scroll(); animation-range: 0 560px; }
+    .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .themes img + img { animation: wipe linear both; animation-timeline: view(); animation-range: entry 60% exit 30%; }
+  }
 }
+@property --a { syntax: "<percentage>"; inherits: false; initial-value: 58%; }
+@keyframes settle { from { transform: rotateX(9deg) scale(0.97); } to { transform: none; } }
+@keyframes rise { from { transform: translateY(56px); } to { transform: none; } }
+@keyframes wipe { from { --a: 88%; } to { --a: 34%; } }
 </style>
 </head>
 <body>
@@ -95,19 +154,138 @@ code { font: 0.8125rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-w
 
 <header class="wrap">
   <div class="brand"><img src="icon.svg" width="34" height="34" alt="">AIFirstEditor</div>
-  <a href="https://github.com/shivrajcode/AIfirstEditor">Source code</a>
+  <nav aria-label="Page">
+    <a href="#install">Install</a>
+    <a href="https://github.com/shivrajcode/AIfirstEditor">Source code</a>
+  </nav>
 </header>
 
 <main id="main">
   <div class="hero wrap">
-    <div>
-      <h1>A video editor for Mac with an AI editor built in.</h1>
-      <p class="lead">Cut by hand on the timeline, or say what you want and watch the timeline change. Every AI edit is an ordinary edit you can undo.</p>
-      <a class="download" href="https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg">Download for Mac</a>
-      <p class="facts"><strong>Version {{VERSION}}</strong> (build {{BUILD}}), <time datetime="{{DATE_ISO}}">{{DATE}}</time>, {{SIZE}}<br>Needs macOS 26 or later and Apple silicon</p>
+    <h1>Edit video by asking.</h1>
+    <p class="lead">AIFirstEditor is a video editor for Mac. Type what you want and watch the timeline change, or cut it by hand.</p>
+    <a class="download" href="https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg">Download for Mac</a>
+    <p class="facts"><span>Version {{VERSION}}, {{SIZE}}.</span> <span>For macOS 26 or later on Apple silicon.</span><br><span>Not notarized by Apple yet.</span> <a href="#install">How to open it the first time</a></p>
+    <div class="stage">
+      <img class="window" src="img/editor-1400.webp" width="1400" height="877" srcset="img/editor-900.webp 900w, img/editor-1400.webp 1400w, img/editor-2200.webp 2200w" sizes="(max-width: 600px) 680px, (max-width: 1336px) 94vw, 1240px" fetchpriority="high" alt="The AIFirstEditor window. A beach video with bold captions plays in the middle, the AI chat on the right describes the edit it made, and the timeline below shows captions, two video tracks and music.">
     </div>
-    <aside class="install" id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Opening it the first time</h2>
+  </div>
+
+  <section class="wrap message" aria-labelledby="message-title">
+    <div>
+      <h2 id="message-title">One message made the edit above</h2>
+      <blockquote>“Cut the pauses and the um. Add bold captions, cut in the beach and ocean shots, and put soft music underneath.”</blockquote>
+      <dl class="lengths">
+        <div style="--of: 1"><dt>Before</dt><dd>19.2 seconds</dd></div>
+        <div class="after" style="--of: 0.536"><dt>After</dt><dd>10.3 seconds</dd></div>
+      </dl>
+      <p class="muted">It took the AI 20 seconds. Everything it does is an ordinary edit on your timeline, so you can change it by hand or undo it.</p>
+    </div>
+    <img class="detail rise" loading="lazy" src="img/chat-548.webp" width="548" height="777" alt="The chat with that message, the reply listing what was cut and added, and an Undo this edit button.">
+  </section>
+
+  <section class="wrap split" aria-labelledby="text-title">
+    <div class="say">
+      <h2 id="text-title">Delete a word, cut the video</h2>
+      <p>Speech becomes text on your Mac. Delete a word and it is cut from the video. Pauses go in one click, and so do filler words like “um”.</p>
+    </div>
+    <picture>
+      <source media="(max-width: 600px)" srcset="img/transcript-small-458.webp" width="458" height="449">
+      <img class="detail rise" loading="lazy" src="img/transcript-1645.webp" width="1645" height="881" srcset="img/transcript-900.webp 900w, img/transcript-1645.webp 1645w" sizes="(max-width: 900px) 94vw, 820px" alt="The transcript panel. The word being spoken, water, is highlighted in the text and in the caption on the video.">
+    </picture>
+  </section>
+
+  <section class="wrap split flip" aria-labelledby="captions-title">
+    <div class="say">
+      <h2 id="captions-title">Captions that follow the voice</h2>
+      <p>Pick one of six styles and the captions keep up with each spoken word. Change the size, position, colors and wording. They stay in time when you cut.</p>
+    </div>
+    <picture>
+      <source media="(max-width: 600px)" srcset="img/captions-small-440.webp" width="440" height="369">
+      <img class="detail rise" loading="lazy" src="img/captions-1645.webp" width="1645" height="881" srcset="img/captions-900.webp 900w, img/captions-1645.webp 1645w" sizes="(max-width: 900px) 94vw, 820px" alt="The captions panel with size, position and color controls and six preset styles, next to a video with a bold caption.">
+    </picture>
+  </section>
+
+  <section class="wrap" aria-labelledby="shape-title">
+    <div class="say centre">
+      <h2 id="shape-title">One project, every shape</h2>
+      <p>Switch the same edit from wide to vertical at any time. Add effects, color changes, titles and transitions.</p>
+      <ul class="shapes" aria-label="Shapes you can choose">
+        <li style="--w: 64; --h: 36">16:9</li>
+        <li class="on" style="--w: 29; --h: 52">9:16</li>
+        <li style="--w: 44; --h: 44">1:1</li>
+        <li style="--w: 38; --h: 48">4:5</li>
+        <li style="--w: 75; --h: 32">21:9</li>
+      </ul>
+    </div>
+    <picture>
+      <source media="(max-width: 600px)" srcset="img/vertical-small-788.webp" width="788" height="824">
+      <img class="detail rise shape-shot" loading="lazy" src="img/vertical-1580.webp" width="1580" height="824" srcset="img/vertical-900.webp 900w, img/vertical-1580.webp 1580w" sizes="(max-width: 1064px) 94vw, 1000px" alt="The same project as a vertical 9:16 video, with the effects panel open beside it.">
+    </picture>
+  </section>
+
+  <section class="wrap" aria-labelledby="timeline-title">
+    <div class="say centre">
+      <h2 id="timeline-title">A full timeline when you want it</h2>
+      <p>Every cut, caption and sound is there to move, trim or delete yourself.</p>
+    </div>
+    <picture>
+      <source media="(max-width: 600px)" srcset="img/timeline-small-1065.webp" width="1065" height="428">
+      <img class="detail rise" loading="lazy" src="img/timeline-2200.webp" width="2200" height="428" srcset="img/timeline-1200.webp 1200w, img/timeline-2200.webp 2200w" sizes="(max-width: 1336px) 94vw, 1240px" alt="The timeline with a row of captions, two rows of video clips and a music track.">
+    </picture>
+    <ul class="features">
+      <li><h3>Cut precisely</h3><p>Split, trim, move and copy clips, close gaps, change speed, freeze a frame and set markers.</p></li>
+      <li><h3>Stack it up</h3><p>Use as many video and audio tracks as you need. Detach the sound from a clip to edit it alone.</p></li>
+      <li><h3>Export up to 4K</h3><p>Save as H.264, HEVC or ProRes, using your Mac’s own video hardware.</p></li>
+    </ul>
+  </section>
+
+  <section class="wrap" aria-labelledby="start-title">
+    <div class="say centre">
+      <h2 id="start-title">Start with footage and a sentence</h2>
+      <p>Drop in your clips and describe the video, or pick a style to write the request for you. Keep several projects open in tabs, each with its own chat.</p>
+    </div>
+    <picture>
+      <source media="(max-width: 600px)" srcset="img/home-small-1100.webp" width="1100" height="617">
+      <img class="window rise home" loading="lazy" src="img/home-1400.webp" width="1400" height="875" srcset="img/home-900.webp 900w, img/home-1400.webp 1400w, img/home-2200.webp 2200w" sizes="(max-width: 1336px) 94vw, 1240px" alt="The home screen with a box to describe your video and drop footage, a recent project, and a row of styles.">
+    </picture>
+  </section>
+
+  <section class="wrap" aria-labelledby="theme-title">
+    <div class="say centre">
+      <h2 id="theme-title">Dark or light</h2>
+      <p>Switch with one button.</p>
+    </div>
+    <div class="themes">
+      <img class="window" loading="lazy" src="img/light-1400.webp" width="1400" height="877" srcset="img/light-900.webp 900w, img/light-1400.webp 1400w, img/light-2200.webp 2200w" sizes="(max-width: 1336px) 94vw, 1240px" alt="The editor window, with the dark theme on the left part and the light theme on the right part.">
+      <img class="window" loading="lazy" src="img/dark-1400.webp" width="1400" height="877" srcset="img/dark-900.webp 900w, img/dark-1400.webp 1400w, img/dark-2200.webp 2200w" sizes="(max-width: 1336px) 94vw, 1240px" alt="">
+    </div>
+  </section>
+
+  <section class="ai" aria-labelledby="ai-title">
+    <div class="wrap">
+      <div class="say">
+        <h2 id="ai-title">Bring your own AI</h2>
+        <p>Connect the one you already use. You can also edit by hand without any AI.</p>
+      </div>
+      <ul class="features">
+        <li><h3>Your Claude or ChatGPT account</h3><p>The app works through the Claude Code or Codex command-line app, which you install and sign in to yourself.</p></li>
+        <li><h3>Your own API key</h3><p>Use a key from Anthropic, OpenAI or another service that works the same way. It stays in your Mac’s Keychain.</p></li>
+        <li><h3>A model on your Mac</h3><p>Point the app at a model running on your own Mac, and nothing leaves it.</p></li>
+      </ul>
+      <p class="muted">The AI gets your message, the project’s structure, the transcript, and small still frames when it asks to look at the footage. Your video files are not uploaded.</p>
+    </div>
+  </section>
+
+  <section class="wrap get" id="install" aria-labelledby="get-title">
+    <div class="say">
+      <h2 id="get-title">Get AIFirstEditor</h2>
+      <p>You need a Mac with Apple silicon and macOS 26 or later.</p>
+      <a class="download" href="https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg">Download for Mac</a>
+      <p class="facts">Version {{VERSION}} (build {{BUILD}}), <time datetime="{{DATE_ISO}}">{{DATE}}</time>, <span>{{SIZE}}</span></p>
+    </div>
+    <div class="install">
+      <h3>Opening it the first time</h3>
       <p>Apple has not checked this app. It is not notarized yet, so macOS blocks it until you allow it.</p>
       <ol>
         <li><span>Open the download and drag AIFirstEditor to Applications.</span></li>
@@ -117,37 +295,6 @@ code { font: 0.8125rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-w
         <li><span>Confirm that you want to open it, then enter your login password.</span></li>
       </ol>
       <p>After that it opens normally. A new version may ask again. Only do this if you trust where the app came from. <a href="https://support.apple.com/102445">Apple explains the risks</a>.</p>
-    </aside>
-  </div>
-
-  <div class="wrap shot-first">
-    <img class="shot" src="img/editor-with-chat-1200.webp" width="1200" height="751" srcset="img/editor-with-chat-1200.webp 1200w, img/editor-with-chat-2400.webp 2400w" sizes="(max-width: 1248px) 100vw, 1200px" alt="The editor. Media library on the left, a vertical video with a title and captions in the middle, the AI chat on the right, and the timeline with captions, graphics, video and music below.">
-  </div>
-
-  <section class="wrap" aria-labelledby="features-title">
-    <h2 id="features-title">What it does</h2>
-    <ul class="features">
-      <li><h3>Timeline editing</h3><p>Split, trim, move and copy clips. Change speed, freeze a frame, detach audio, add markers, layers and transitions.</p></li>
-      <li><h3>Edit by text</h3><p>Speech is transcribed on your Mac. Delete words to cut the video, or remove pauses and filler words in one step.</p></li>
-      <li><h3>AI chat</h3><p>Ask for an edit in your own words. The AI uses the same editing tools you do, and you can undo what it did.</p></li>
-      <li><h3>Captions and looks</h3><p>Add captions, titles, color and effects. The preview and the export use the same renderer, so they match.</p></li>
-      <li><h3>Export up to 4K</h3><p>Save as H.264, HEVC or ProRes, using your Mac’s video hardware.</p></li>
-      <li><h3>Several projects at once</h3><p>Work in tabs and windows. Each project has its own chat, so more than one AI can work at a time.</p></li>
-    </ul>
-  </section>
-
-  <section class="wrap start" aria-labelledby="start-title">
-    <h2 id="start-title">Start with footage or an idea</h2>
-    <p>Drop in your clips, describe the video, and pick a style if you want one. Each style is a ready-made request to the AI.</p>
-    <img class="shot" loading="lazy" src="img/main-window-1200.webp" width="1200" height="750" srcset="img/main-window-1200.webp 1200w, img/main-window-2400.webp 2400w" sizes="(max-width: 1248px) 100vw, 1200px" alt="The home screen. A box to describe your video and drop footage, with a row of styles such as Tight talk, Punchy reel, Podcast clip and Montage below.">
-  </section>
-
-  <section class="wrap ai" aria-labelledby="ai-title">
-    <h2 id="ai-title">Use the AI you already have</h2>
-    <div>
-      <p>The app works with your own Claude or ChatGPT account, through the command-line app you install and sign in to yourself. You can also use your own API key, or a model running on your Mac.</p>
-      <p class="muted">The AI gets your message, the project’s structure, the transcript, and small still frames when it asks to look at the footage. Your video files are not uploaded. With a model on your Mac, nothing leaves it.</p>
-      <p class="muted">You can edit by hand without connecting an AI.</p>
     </div>
   </section>
 </main>
@@ -159,6 +306,7 @@ code { font: 0.8125rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-w
     <a href="https://github.com/shivrajcode/AIfirstEditor/issues">Report a problem</a>
   </nav>
   <p>SHA-256 of this download: <code>{{SHA256}}</code></p>
+  <p>Demo footage: <a href="https://commons.wikimedia.org/wiki/File:Oregon_Coast_Odyssey-_FPV_Drone_Captures_Stunning_Ocean_Views.webm">Oregon Coast Odyssey</a> by EagleView, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Cropped and edited.</p>
 </footer>
 </body>
 </html>
