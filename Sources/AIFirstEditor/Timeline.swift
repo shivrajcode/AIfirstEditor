@@ -156,6 +156,8 @@ final class TimelineCanvas: NSView {
         let list = rows(p)
         for r in list {
             let t = p.tracks[r.track]
+            Theme.nsWindow.withAlphaComponent(0.45).setFill()
+            CGRect(x: header, y: r.y, width: bounds.width - header, height: r.h).fill(using: .sourceOver)
             for c in t.clips {
                 let b = rect(c, r.y, r.h)
                 if b.maxX < header { continue }
@@ -292,8 +294,16 @@ final class TimelineCanvas: NSView {
             for b in buttons(t, r.y, r.h) { symbol(b.icon, CGPoint(x: b.rect.midX, y: b.rect.midY), b.on ? Theme.nsMuted : Theme.nsAccent) }
         }
         Theme.nsPanel.setFill(); CGRect(x: 0, y: 0, width: header, height: ruler).fill()
+        for b in addButtons {
+            Theme.nsRaised.setFill(); NSBezierPath(roundedRect: b.rect, xRadius: 6, yRadius: 6).fill()
+            text(b.title, b.rect.insetBy(dx: 2, dy: 3), 11, Theme.nsText, center: true)
+        }
         Theme.nsLine.setFill(); CGRect(x: header - 1, y: 0, width: 1, height: bounds.height).fill()
     }
+    /// Always visible above the track names.
+    private let addButtons: [(title: String, kind: Track.Kind, rect: CGRect)] = [
+        ("+ Video", .video, CGRect(x: 10, y: 3, width: 62, height: 20)), ("+ Audio", .audio, CGRect(x: 77, y: 3, width: 62, height: 20)),
+    ]
     private func buttons(_ t: Track, _ y: CGFloat, _ h: CGFloat) -> [(icon: String, on: Bool, rect: CGRect, eye: Bool)] {
         var out: [(icon: String, on: Bool, rect: CGRect, eye: Bool)] = []
         if t.kind != .audio { out.append((t.isHidden ? "eye.slash" : "eye", !t.isHidden, CGRect(x: header - 26, y: y + h / 2 - 11, width: 22, height: 22), true)) }
@@ -349,6 +359,13 @@ final class TimelineCanvas: NSView {
     }
 
     private func clickHeader(_ p: CGPoint) {
+        if p.y < ruler {
+            guard let b = addButtons.first(where: { $0.rect.contains(p) }) else { return }
+            actions.addTrack(b.kind)
+            if b.kind == .audio { scroll.y = .greatestFiniteMagnitude } else { scroll.y = 0 }
+            clampScroll()
+            return
+        }
         for r in rows(s.project) where p.y >= max(r.y, ruler) && p.y < r.y + r.h {
             let t = s.project.tracks[r.track]
             for b in buttons(t, r.y, r.h) where b.rect.insetBy(dx: -2, dy: -4).contains(p) {
@@ -445,6 +462,16 @@ final class TimelineCanvas: NSView {
     override func menu(for e: NSEvent) -> NSMenu? {
         let p = convert(e.locationInWindow, from: nil), m = NSMenu(), a = actions
         func add(_ title: String, _ run: @escaping () -> Void) { m.addItem(ClosureItem(title, run)) }
+        if p.x < header {
+            if p.y >= ruler, let r = rows(s.project).first(where: { p.y >= $0.y && p.y < $0.y + $0.h }) {
+                let t = s.project.tracks[r.track]
+                add("Rename Track…") { a.renameTrack(t.id) }
+                add(t.clips.isEmpty ? "Delete Track" : "Delete Track and Its Clips") { a.deleteTrack(t.id) }
+                m.addItem(.separator())
+            }
+            add("Add Video Track") { a.addTrack(.video) }; add("Add Audio Track") { a.addTrack(.audio) }; add("Add Text Track") { a.addTrack(.text) }
+            return m
+        }
         if p.y < ruler, let k = s.project.markers.first(where: { abs(x($0.time) - p.x) < 6 }) {
             add("Remove Marker") { [s] in s.attempt("Remove marker") { $0.markers.removeAll { $0.id == k.id } } }
             return m
@@ -504,7 +531,14 @@ final class TimelineCanvas: NSView {
     // MARK: Accessibility
 
     override func accessibilityChildren() -> [Any]? {
-        rows(s.project).flatMap { r in
+        let add = addButtons.map { b -> NSAccessibilityElement in
+            let e = ClipElement(); e.press = { [weak self] in self?.actions.addTrack(b.kind) }
+            e.setAccessibilityRole(.button); e.setAccessibilityParent(self)
+            e.setAccessibilityLabel(b.kind == .audio ? "Add audio track" : "Add video track")
+            e.setAccessibilityFrameInParentSpace(CGRect(x: b.rect.minX, y: bounds.height - b.rect.maxY, width: b.rect.width, height: b.rect.height))
+            return e
+        }
+        return add + rows(s.project).flatMap { r in
             s.project.tracks[r.track].clips.compactMap { c -> NSAccessibilityElement? in
                 let b = rect(c, r.y, r.h).intersection(bounds)
                 guard !b.isEmpty else { return nil }

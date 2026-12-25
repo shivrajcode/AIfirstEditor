@@ -69,6 +69,26 @@ import EditorEngine
             else { p.markers.append(Marker(time: t)); p.markers.sort { $0.time < $1.time } }
         }
     }
+    /// Adds an empty row that stays until it is deleted. New picture rows go on top, new sound rows at the bottom.
+    func addTrack(_ kind: Track.Kind) {
+        s.attempt(kind == .audio ? "Add audio track" : kind == .text ? "Add text track" : "Add video track") { p in
+            // The first video row is the main one; adding a layer above nothing should still give two rows.
+            if kind == .video, p.mainTrackIndex == nil { p.addTrack(.video) }
+            p.addTrack(kind, keep: true)
+        }
+    }
+    func renameTrack(_ id: UUID) {
+        guard let t = s.project.tracks.first(where: { $0.id == id }) else { return }
+        let a = NSAlert(), f = NSTextField(string: t.name)
+        f.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
+        a.messageText = "Rename track"; a.accessoryView = f
+        a.addButton(withTitle: "Rename"); a.addButton(withTitle: "Cancel")
+        a.window.initialFirstResponder = f
+        let name = a.runModal() == .alertFirstButtonReturn ? f.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        guard !name.isEmpty else { return }
+        s.attempt("Rename track") { p in if let i = p.tracks.firstIndex(where: { $0.id == id }) { p.tracks[i].name = name } }
+    }
+    func deleteTrack(_ id: UUID) { s.attempt("Delete track") { $0.tracks.removeAll { $0.id == id } } }
     func speed(_ v: Double) {
         guard let c = s.selection.first.flatMap({ s.project.clip($0) }) ?? target else { return }
         s.attempt("Speed") { try $0.setSpeed(c.id, v) }

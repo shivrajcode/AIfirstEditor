@@ -169,6 +169,8 @@ private struct Connection: View {
     private let models = Models.shared
     private var state: Models.State { models.state[provider] ?? .checking }
     private var compatible: Bool { provider == .compatible }
+    // Reads `state` too, so the button updates when a key is saved or removed.
+    private var hasKey: Bool { state != .checking && UserDefaults.standard.bool(forKey: "hasKey." + provider.rawValue) }
     private var activeReply: Bool {
         AppModel.shared.windows.flatMap(\.tabs).contains { Chats.isWorking($0) }
     }
@@ -207,13 +209,13 @@ private struct Connection: View {
                                  destination: URL(string: claude ? "https://claude.com/claude-code" : "https://openai.com/codex")!)
                                 .font(.caption)
                         } else {
-                            Text("Sign in through Terminal, then check again.").font(.caption).foregroundStyle(Theme.muted)
+                            Text(state == .ready ? "Uses your own sign-in on this Mac." : "Sign in through Terminal, then check again.").font(.caption).foregroundStyle(Theme.muted)
                         }
                     }
                 }
                 Spacer()
                 if !provider.usesKey {
-                    if state != .missing { Button("Sign in") { models.signIn(provider) } }
+                    if state == .signedOut { Button("Sign in") { models.signIn(provider) } }
                     Button("Check again") {
                         busy = true
                         Task { await models.check(provider); busy = false }
@@ -238,12 +240,12 @@ private struct Connection: View {
                 HStack {
                     SecureField(compatible ? "API key (optional for local services)" : "API key", text: $key)
                     Button("Save key") { save(key) }.disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button("Remove") { save("") }
+                    if hasKey { Button("Remove") { save("") } }
                 }.disabled(changed || (compatible && address.isEmpty))
             }
             if removalFailed { Text("Couldn’t remove the previous key. The address hasn’t changed.").foregroundStyle(.red) }
-            if case .failed = state {
-                Text("Check the connection and your account details, then try again.").font(.caption).foregroundStyle(Theme.muted)
+            if case .failed(let reason) = state {
+                Text(reason).textSelection(.enabled).font(.caption).foregroundStyle(Theme.muted)
             }
         }.buttonStyle(PillStyle()).disabled(busy || (compatible && AddressChange.shared.busy)).padding(13).background(Theme.panel, in: .rect(cornerRadius: 12))
     }

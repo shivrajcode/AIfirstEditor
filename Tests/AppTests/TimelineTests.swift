@@ -99,6 +99,22 @@ import Testing
         click(CGPoint(x: header - 15, y: audioRow)); #expect(s.project.tracks.last!.isMuted)
     }
 
+    @Test func addedTracksStayWhenEmptyAndTakeClips() {
+        click(CGPoint(x: 40, y: 12)); click(CGPoint(x: 108, y: 12))
+        #expect(s.project.tracks.map(\.kind) == [.video, .video, .audio, .audio])
+        #expect(s.project.tracks[s.project.mainTrackIndex!].clips.count == 3)
+        // The new video row is on top now, so the main row moved down by one row and its gap.
+        drag(at(10, row: videoRow + 61), at(10, row: videoRow))
+        #expect(s.project.tracks[1].clips.count == 1); #expect(video.count == 2)
+        // Emptying it again keeps the row, and unrelated edits do too.
+        drag(at(10, row: videoRow), at(10, row: videoRow + 61))
+        s.selection = [video[0].id]; Actions(s: s, ui: ui).delete()
+        #expect(s.project.tracks.count == 4)
+        Actions(s: s, ui: ui).deleteTrack(s.project.tracks[1].id)
+        #expect(s.project.tracks.count == 3)
+        s.undo(); #expect(s.project.tracks.count == 4)
+    }
+
     @Test func actionsFollowTheRippleSwitch() {
         let a = Actions(s: s, ui: ui)
         s.selection = [video[1].id]; a.delete()

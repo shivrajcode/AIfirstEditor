@@ -23,7 +23,7 @@ struct ChatView: View {
                         }
                     }
                 } label: { Image(systemName: "clock.arrow.circlepath").frame(width: 26, height: 28) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.borderlessButton).tint(Theme.muted).menuIndicator(.hidden).fixedSize()
                 .help("Chat history").accessibilityLabel("Chat history")
                 IconButton("plus", "New chat") { chats.newChat(); focused = true }
             }.disabled(chats.running).padding(.horizontal, 12).padding(.vertical, 10)
@@ -120,7 +120,7 @@ private struct MessageRow: View, Equatable {
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 if let seconds = message.seconds {
-                    let label = "Worked for \(Int(seconds))s"
+                    let label = "Worked for " + Duration.seconds(max(1, seconds.rounded())).formatted(.units(allowed: [.minutes, .seconds], width: .narrow))
                     if message.activities.isEmpty { Text(label).foregroundStyle(Theme.muted) }
                     else {
                         Button { expanded.toggle() } label: {
@@ -232,6 +232,7 @@ private struct Composer: View {
     private var ready: Bool {
         Models.shared.state[provider] == .ready && !(provider == .compatible && AddressChange.shared.busy)
     }
+    private var checking: Bool { Models.shared.state[provider].map { $0 == .checking } ?? true }
     private var canSend: Bool { ready && !importing && !chats.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var assets: [MediaAsset] { files.compactMap { session.project.asset($0) } }
     private var context: (label: String, detail: String)? {
@@ -253,7 +254,9 @@ private struct Composer: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if !ready {
+            if checking {
+                Text("Checking \(Prefs.shared.model.title)…").font(.callout).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+            } else if !ready {
                 HStack {
                     Text("\(Prefs.shared.model.title) isn’t ready.").lineLimit(2).font(.callout).foregroundStyle(Theme.muted)
                     Spacer()
@@ -289,7 +292,9 @@ private struct Composer: View {
                   prompt: Text("Ask AIFirstEditor to cut, caption or make something").foregroundStyle(Theme.muted), axis: .vertical)
             .lineLimit(2...7).textFieldStyle(.plain).focused(focused).padding(.horizontal, 4)
             .onKeyPress(.return, phases: .down) { press in
-                if press.modifiers.contains(.shift) { return .ignored }
+                if press.modifiers.contains(.shift) {
+                    return NSApp.sendAction(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), to: nil, from: nil) ? .handled : .ignored
+                }
                 send()
                 return .handled
             }.onSubmit { send() }
@@ -314,7 +319,7 @@ private struct Composer: View {
                     }
                 }
             } label: { Image(systemName: "wand.and.stars").frame(width: 24, height: 28) }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.borderlessButton).tint(Theme.muted).menuIndicator(.hidden).fixedSize()
             .help("Choose a video style").accessibilityLabel("Choose a video style")
             Spacer(minLength: 0)
             ModelPicker()

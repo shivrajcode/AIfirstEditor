@@ -110,6 +110,8 @@ public struct Track: Codable, Hashable, Sendable, Identifiable {
     public var clips: [Clip] = []
     public var isMuted = false
     public var isHidden = false
+    /// Set on tracks the user added by hand, which stay when empty. Optional so older projects still open.
+    public var keepsWhenEmpty: Bool?
     public init(kind: Kind, name: String) { self.kind = kind; self.name = name }
 }
 

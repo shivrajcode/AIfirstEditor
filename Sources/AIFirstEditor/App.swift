@@ -117,6 +117,11 @@ struct EditorCommands: Commands {
             Divider()
             Button("Add or Remove Marker (M)") { act { $0.marker() } }
             Button("Cut Pauses") { act { $0.cutPauses() } }
+            Divider()
+            Button("Add Video Track") { act { $0.addTrack(.video) } }.keyboardShortcut("t", modifiers: [.command, .shift])
+            Button("Add Audio Track") { act { $0.addTrack(.audio) } }.keyboardShortcut("t", modifiers: [.command, .option])
+            Button("Add Text Track") { act { $0.addTrack(.text) } }
+            Divider()
             Button("Create Captions") { act { $0.captions() } }
         }
         CommandGroup(before: .toolbar) {

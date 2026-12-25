@@ -84,10 +84,11 @@ extension Project {
     // MARK: Tracks
 
     @discardableResult
-    public mutating func addTrack(_ kind: Track.Kind) -> Int {
+    public mutating func addTrack(_ kind: Track.Kind, keep: Bool = false) -> Int {
         let n = tracks.filter { $0.kind == kind }.count
         let base = switch kind { case .video: "Video"; case .audio: "Music"; case .text: "Graphics"; case .caption: "Captions" }
-        let track = Track(kind: kind, name: n == 0 ? base : "\(base) \(n + 1)")
+        var track = Track(kind: kind, name: n == 0 ? base : "\(base) \(n + 1)")
+        if keep { track.keepsWhenEmpty = true }
         // Draw order: video, then text, then captions. Audio sits last because it is not drawn.
         let rank: (Track.Kind) -> Int = { switch $0 { case .video: 0; case .text: 1; case .caption: 2; case .audio: 3 } }
         let i = tracks.firstIndex { rank($0.kind) > rank(kind) } ?? tracks.endIndex
@@ -105,7 +106,7 @@ extension Project {
 
     public mutating func dropEmptyTracks() {
         let main = mainTrackIndex
-        tracks = tracks.enumerated().filter { !$0.element.clips.isEmpty || $0.offset == main }.map(\.element)
+        tracks = tracks.enumerated().filter { !$0.element.clips.isEmpty || $0.offset == main || $0.element.keepsWhenEmpty == true }.map(\.element)
     }
 
     /// Restores the sorted, non-overlapping invariant. `priority` clips win: a clip they land on is pushed later

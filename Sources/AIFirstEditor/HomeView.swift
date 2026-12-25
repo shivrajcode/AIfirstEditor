@@ -208,7 +208,7 @@ struct HomeView: View {
                 Menu {
                     ForEach(VideoStyle.all) { style in Button(style.name) { fill(style.prompt) } }
                 } label: { Image(systemName: "wand.and.stars").frame(width: 28, height: 28) }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Choose a style").accessibilityLabel("Choose a style")
+                .menuStyle(.borderlessButton).tint(Theme.muted).menuIndicator(.hidden).fixedSize().help("Choose a style").accessibilityLabel("Choose a style")
                 Spacer()
                 ModelPicker()
                 Button(action: send) {
