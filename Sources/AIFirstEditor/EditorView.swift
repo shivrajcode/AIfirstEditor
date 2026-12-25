@@ -15,7 +15,8 @@ struct EditorView: View {
         GeometryReader { g in
             // Saved widths can be too much for a smaller window; the preview always keeps some room.
             let room = max(520, g.size.width - 46 - 10 - 280)
-            let chat = min(chatWidth, room - 230), side = min(panelWidth, room - chat)
+            let showChat = Prefs.shared.showChat
+            let chat = showChat ? min(chatWidth, room - 230) : 0, side = min(panelWidth, room - chat)
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
@@ -31,8 +32,10 @@ struct EditorView: View {
                     }
                     .frame(height: min(timelineHeight, max(180, g.size.height - 260))).background(Theme.panel)
                 }
-                ResizeHandle(value: $chatWidth, range: 290...560, vertical: true, inverted: true)
-                ChatView(session: session, ui: ui).frame(width: chat).frame(maxHeight: .infinity).background(Theme.panel)
+                if showChat {
+                    ResizeHandle(value: $chatWidth, range: 290...560, vertical: true, inverted: true)
+                    ChatView(session: session, ui: ui).frame(width: chat).frame(maxHeight: .infinity).background(Theme.panel)
+                }
             }
         }
         .overlay(alignment: .top) { Notices(session: session, ui: ui).padding(.top, 10) }

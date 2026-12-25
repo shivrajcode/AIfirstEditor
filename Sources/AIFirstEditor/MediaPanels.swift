@@ -172,6 +172,7 @@ struct StylesPanel: View {
                         let selected = Chats.of(session).draft == style.prompt
                         Button {
                             Chats.of(session).draft = style.prompt
+                            Prefs.shared.showChat = true
                             session.notice = "“\(style.name)” is in your chat draft. Review it before sending."
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {

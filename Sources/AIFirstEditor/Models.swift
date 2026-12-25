@@ -16,6 +16,8 @@ import SwiftUI
     var baseURL: String { didSet { d.set(baseURL, forKey: "baseURL") } }
     var language: String { didSet { d.set(language, forKey: "language") } }
     var quality: PreviewQuality { didSet { d.set(quality.rawValue, forKey: "quality") } }
+    /// Whether the AI chat is on screen. Hiding it only hides it: a reply in progress carries on.
+    var showChat: Bool { didSet { d.set(showChat, forKey: "showChat") } }
     var musicFolder: String { didSet { d.set(musicFolder, forKey: "musicFolder") } }
 
     private init() {
@@ -25,6 +27,7 @@ import SwiftUI
         baseURL = d.string(forKey: "baseURL") ?? ""
         language = d.string(forKey: "language") ?? ""
         quality = PreviewQuality(rawValue: d.integer(forKey: "quality")) ?? .balanced
+        showChat = d.object(forKey: "showChat") as? Bool ?? true
         musicFolder = d.string(forKey: "musicFolder") ?? ""
     }
     var locale: Locale { language.isEmpty ? .current : Locale(identifier: language) }

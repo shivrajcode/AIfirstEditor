@@ -538,7 +538,7 @@ final class TimelineCanvas: NSView {
             e.setAccessibilityFrameInParentSpace(CGRect(x: b.rect.minX, y: bounds.height - b.rect.maxY, width: b.rect.width, height: b.rect.height))
             return e
         }
-        return add + rows(s.project).flatMap { r in
+        return add + rows(s.project).flatMap { r -> [NSAccessibilityElement] in
             s.project.tracks[r.track].clips.compactMap { c -> NSAccessibilityElement? in
                 let b = rect(c, r.y, r.h).intersection(bounds)
                 guard !b.isEmpty else { return nil }

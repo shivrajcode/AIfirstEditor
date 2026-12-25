@@ -163,7 +163,7 @@ struct HomeView: View {
         let session = w.newProject(name: name.isEmpty ? nil : name)
         Task {
             if !urls.isEmpty { await session.importMedia(urls, place: true) }
-            if !text.isEmpty && w.tabs.contains(session.id) { Chats.of(session).send(text) }
+            if !text.isEmpty && w.tabs.contains(session.id) { Prefs.shared.showChat = true; Chats.of(session).send(text) }
         }
     }
 

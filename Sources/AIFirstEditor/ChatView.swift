@@ -47,6 +47,7 @@ struct ChatView: View {
             }
             Composer(chats: chats, session: session, focused: $focused).padding(10)
         }.foregroundStyle(Theme.text).id(session.id)
+            .onAppear { chats.unread = false }
     }
 
     private func suggest(_ text: String) {

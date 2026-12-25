@@ -55,6 +55,7 @@ private struct TabBar: View {
             Spacer(minLength: 12)
             if let s = w.session, let ui = w.activeUI { EditorHeader(session: s, ui: ui) }
             IconButton(Prefs.shared.dark ? "sun.max" : "moon", Prefs.shared.dark ? "Light theme" : "Dark theme") { Prefs.shared.dark.toggle() }
+            if let s = w.session { ChatToggle(session: s) }
         }
         .padding(.horizontal, 10).frame(height: 38).offset(y: -1)
         .background(WindowDragArea())
@@ -77,6 +78,29 @@ private struct TabBar: View {
         .background(on ? Theme.selected : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
         .onTapGesture { w.select(id) }
         .accessibilityElement(children: .contain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityLabel(title)
+    }
+}
+
+/// Shows or hides the AI chat. While it is hidden, the button shows that the AI is working or has replied.
+private struct ChatToggle: View {
+    let session: EditorSession
+    @State private var hover = false
+    var body: some View {
+        let on = Prefs.shared.showChat, chats = Chats.of(session), waiting = !on && chats.unread
+        let help = on ? "Hide AI chat (⌘J)" : chats.running ? "Show AI chat, still working (⌘J)" : waiting ? "Show AI chat, new reply (⌘J)" : "Show AI chat (⌘J)"
+        Button { Prefs.shared.showChat.toggle() } label: {
+            HStack(spacing: 6) {
+                if !on && chats.running { ProgressView().controlSize(.mini).frame(width: 15) } else {
+                    Image(systemName: "sidebar.right").font(.system(size: 13)).frame(width: 15)
+                        .overlay(alignment: .topTrailing) { if waiting { Circle().fill(Theme.accent).frame(width: 7, height: 7).offset(x: 4, y: -4) } }
+                }
+                Text("AI chat").font(.system(size: 12))
+            }
+            .foregroundStyle(on || hover ? Theme.text : Theme.muted).padding(.horizontal, 9).frame(height: 28)
+            .background(on ? Theme.selected : hover ? Theme.raised : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).fixedSize().onHover { hover = $0 }
+        .help(help).accessibilityLabel(help).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

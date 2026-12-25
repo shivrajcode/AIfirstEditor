@@ -40,6 +40,8 @@ struct Chat: Codable, Identifiable {
     private(set) var running = false
     private(set) var startedAt = Date()
     var draft = ""
+    /// A reply finished while the chat was hidden.
+    var unread = false
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The project as it was before each reply, so a whole reply can be undone. Kept for this run of the app only.
     private var before: [UUID: Project] = [:]
@@ -117,6 +119,7 @@ struct Chat: Codable, Identifiable {
                 m.changed = self.session.project.tracks != start.tracks || self.session.project.canvas != start.canvas || self.session.project.captionStyle != start.captionStyle
             }
             self.running = false; self.task = nil
+            self.unread = !Prefs.shared.showChat
             self.save()
         }
     }

@@ -125,6 +125,8 @@ struct EditorCommands: Commands {
             Button("Create Captions") { act { $0.captions() } }
         }
         CommandGroup(before: .toolbar) {
+            Button(Prefs.shared.showChat ? "Hide AI Chat" : "Show AI Chat") { Prefs.shared.showChat.toggle() }.keyboardShortcut("j")
+            Divider()
             Button("Zoom In") { act { $0.ui.pointsPerSecond *= 1.4 } }.keyboardShortcut("=")
             Button("Zoom Out") { act { $0.ui.pointsPerSecond /= 1.4 } }.keyboardShortcut("-")
             Button("Fit Project in Timeline") { act { $0.ui.fitRequested = true } }.keyboardShortcut("0")
