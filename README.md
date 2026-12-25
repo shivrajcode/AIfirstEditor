@@ -12,7 +12,7 @@ Cut by hand on a real timeline, or type what you want and watch the timeline cha
 
 [![Build and publish](https://github.com/shivrajcode/AIfirstEditor/actions/workflows/release.yml/badge.svg)](https://github.com/shivrajcode/AIfirstEditor/actions/workflows/release.yml)
 
-macOS 26 or later · Apple silicon · about 9 MB
+macOS 26 or later · Apple silicon · under 2 MB to download, about 9 MB installed
 
 <a href="https://shivrajcode.github.io/AIfirstEditor/"><img src="docs/screenshots/editor-with-chat.webp" alt="The editor: media library, video preview, AI chat and a timeline with captions, two video tracks and music"></a>
 
@@ -58,8 +58,10 @@ Switch between 16:9, 9:16, 1:1, 4:5 and 21:9 at any time. Add effects, color cha
 ## Install
 
 1. [Download the app](https://github.com/shivrajcode/AIfirstEditor/releases/latest/download/AIFirstEditor.dmg), open the file and drag **AIFirstEditor** to **Applications**.
-2. Open it. macOS will block it the first time, because the app is **not notarized by Apple yet**.
-3. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+2. Open it. macOS blocks it the first time, because the app is **not notarized by Apple yet**. Click **Done**.
+3. Within an hour, go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. Confirm, and enter your login password if asked.
+
+macOS may ask again after you install a newer version. [Apple's guide to opening such apps](https://support.apple.com/102445)
 
 ## Connect your AI
 
@@ -106,7 +108,7 @@ scripts/snapshot.sh home home.png   # draws a screen to a PNG without opening a 
 
 Projects are saved in `~/Library/Application Support/AIFirstEditor`. Footage stays where it is and is never changed.
 
-**Automatic releases:** every merge to `main` runs the tests on GitHub, builds the app, publishes a release and updates the website. Why the app is native Swift: [docs/tech-stack.md](docs/tech-stack.md).
+**Automatic releases:** every merge to `main` that changes the app runs the tests on GitHub, builds it, publishes a release and updates the website. Other merges only update the website. After changing a picture in `docs/screenshots`, run `python3 scripts/site-images.py`. Why the app is native Swift: [docs/tech-stack.md](docs/tech-stack.md).
 
 ## Credits
 
