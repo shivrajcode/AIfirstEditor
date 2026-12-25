@@ -1,0 +1,190 @@
+# Every push to main: test and build the app, publish it as a GitHub Release, then update the download page.
+#
+# The app is rebuilt only when something that goes into it, or tests it, changed since the last release.
+# The page is always redeployed, and it is filled in from the newest published release, so it cannot
+# offer a build that does not exist.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One run at a time, never cut off halfway. If several pushes wait, only the newest runs. It compares
+# against the last release rather than the last push, so nothing in between is missed.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Decide what to build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.plan.outputs.app }}
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with the last release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::VERSION is not a plain version number"; exit 1; }
+          build=$(git rev-list --count HEAD)   # the same number scripts/build-app.sh puts in the app
+          # An empty list means no release yet. Any other failure stops the run.
+          last=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          changed=""
+          if [ -n "$last" ]; then
+            changed=$(git diff --name-only "$last" HEAD -- Sources Tests Package.swift Package.resolved VERSION assets \
+              scripts/env.sh scripts/test.sh scripts/build-app.sh scripts/build-dmg.sh .github/workflows/release.yml)
+          fi
+          if [ -z "$last" ]; then
+            app=true; why="there is no release yet"
+          elif [ -n "$changed" ]; then
+            app=true; why="these changed since $last:"$'\n'"$changed"
+          else
+            app=false; why="nothing in the app changed since $last"
+          fi
+          echo "Build the app: $app, because $why" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "app=$app"
+            echo "version=$version"
+            echo "build=$build"
+            echo "tag=v$version-build.$build"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Test and build the app
+    needs: plan
+    if: needs.plan.outputs.app == 'true'
+    runs-on: macos-26   # Apple silicon
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the build number is the number of commits
+          persist-credentials: false
+      - name: Show the tools in use
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --show-sdk-version
+          swift --version
+      - name: Run the tests
+        timeout-minutes: 25
+        run: scripts/test.sh
+      - name: Build the app
+        run: scripts/build-app.sh
+      - name: Pack and check the disk image
+        run: scripts/build-dmg.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dmg
+          path: |
+            dist/AIFirstEditor.dmg
+            dist/AIFirstEditor.dmg.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: Publish the release
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dmg
+          path: dmg
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+          PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          cd dmg
+          sha256sum --check AIFirstEditor.dmg.sha256
+          sum=$(cut -d' ' -f1 AIFirstEditor.dmg.sha256)
+          cat > ../notes.md <<NOTES
+          Download **AIFirstEditor.dmg** below. It needs macOS 26 or later on Apple silicon.
+
+          The app is not notarized by Apple yet, so macOS blocks it the first time you open it. The steps to open it are on the [download page]($PAGE#install).
+
+          Built from $GITHUB_SHA after the tests passed.
+
+          SHA-256 of AIFirstEditor.dmg: \`$sum\`
+          NOTES
+          # The release stays a draft until both files are uploaded, then goes public in one step.
+          gh release create "$TAG" AIFirstEditor.dmg AIFirstEditor.dmg.sha256 --target "$GITHUB_SHA" \
+            --title "AIFirstEditor $VERSION (build $BUILD)" --notes-file ../notes.md --latest
+
+  site:
+    name: Update the download page
+    needs: [plan, build, release]
+    # Runs after a release, or when no new build was needed. Never after a failed build.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.release.result == 'success' || needs.plan.outputs.app == 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fill in the page from the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW_TAG: ${{ needs.release.result == 'success' && needs.plan.outputs.tag || '' }}
+        run: |
+          release=$(gh release view --json tagName,publishedAt,assets)
+          tag=$(jq -r .tagName <<< "$release")
+          if [ -n "$NEW_TAG" ] && [ "$tag" != "$NEW_TAG" ]; then
+            echo "::error::Expected $NEW_TAG to be the newest release, but it is $tag"; exit 1
+          fi
+          # Download it the way a visitor does, and describe the file that really arrives.
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output app.dmg \
+            "https://github.com/$GH_REPO/releases/latest/download/AIFirstEditor.dmg"
+          sum=$(sha256sum app.dmg | cut -d' ' -f1)
+          published=$(jq -r '.assets[] | select(.name == "AIFirstEditor.dmg") | .digest' <<< "$release")
+          [ "$published" = "sha256:$sum" ] || { echo "::error::The download does not match the release: $published, sha256:$sum"; exit 1; }
+          version=${tag#v}
+          VERSION=${version%-build.*} BUILD=${tag##*-build.} DATE=$(jq -r .publishedAt <<< "$release") \
+            BYTES=$(stat -c %s app.dmg) SHA256=$sum scripts/build-site.sh _site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
