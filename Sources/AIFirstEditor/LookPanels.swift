@@ -91,10 +91,13 @@ struct EffectsPanel: View {
     let session: EditorSession
     let ui: EditorUI
     @State private var previews: [Effect.Kind: CGImage] = [:]
+    /// Where playback started. The panel stays on that clip while playing, instead of redrawing at every cut.
+    @State private var started = MediaTime.zero
+    private var now: MediaTime { session.playback.isPlaying ? started : session.playhead }
 
     private var videos: [Clip] { session.project.tracks.filter { $0.kind == .video }.flatMap(\.clips) }
     private var footage: Clip? {
-        let t = session.playhead
+        let t = now
         let visible = session.project.tracks.filter { $0.kind == .video && !$0.isHidden }.flatMap(\.clips)
         return visible.first { session.selection.contains($0.id) && $0.span.contains(t) }
             ?? visible.first { $0.span.contains(t) }
@@ -102,9 +105,8 @@ struct EffectsPanel: View {
     private var targets: [Clip] {
         let selected = videos.filter { session.selection.contains($0.id) }
         if !selected.isEmpty { return selected }
-        if let c = Actions(s: session, ui: ui).target, videos.contains(where: { $0.id == c.id }) { return [c] }
         guard let i = session.project.mainTrackIndex,
-              let main = session.project.tracks[i].clips.first(where: { $0.span.contains(session.playhead) }) else { return [] }
+              let main = session.project.tracks[i].clips.first(where: { $0.span.contains(now) }) else { return [] }
         return [main]
     }
 
@@ -142,7 +144,9 @@ struct EffectsPanel: View {
                     session.attempt("Apply effects to all clips") { try $0.update(ids) { $0.look.effects = effects } }
                 }.buttonStyle(PillStyle(wide: true))
             }
-        }.task(id: footage?.id) { await render() }
+        }
+        .task(id: footage?.id) { await render() }
+        .onChange(of: session.playback.isPlaying, initial: true) { started = session.playhead }
     }
 
     private func tile(_ kind: Effect.Kind, _ clips: [Clip]) -> some View {
@@ -213,7 +217,7 @@ struct EffectsPanel: View {
     private func render() async {
         previews = [:]
         var copy = session.project
-        let time = session.playhead
+        let time = now
         guard let clip = footage, let asset = clip.assetID.flatMap(copy.asset),
               FileManager.default.fileExists(atPath: asset.path) else { return }
         // Isolate the sampled layer so overlays cannot hide the effect.
@@ -441,8 +445,8 @@ struct AdjustPanel: View {
     }
 
     private func colour(_ clips: [Clip]) -> some View {
-        InspectorSection("Colour", reset: {
-            edit(clips, "Reset colour") { c in
+        InspectorSection("Color", reset: {
+            edit(clips, "Reset color") { c in
                 c.look.exposure = 0
                 c.look.contrast = 0
                 c.look.saturation = 0
@@ -522,7 +526,7 @@ struct AdjustPanel: View {
                     .font(.custom(t.font, size: 14)).lineLimit(1)
             }.accessibilityLabel("Font")
             row(clips, "Size", \.lettering.size, 1...40, 8, unit: " %")
-            ColorPicker("Colour", selection: swatch(field(clips, \.lettering.color, "Text colour")))
+            ColorPicker("Color", selection: swatch(field(clips, \.lettering.color, "Text color")))
             optionalColour(clips, "Background", \.lettering.background)
             optionalColour(clips, "Outline", \.lettering.stroke)
             Flow(spacing: 12) {
@@ -576,7 +580,7 @@ struct AdjustPanel: View {
             Picker("Frame rate", selection: projectField(\.canvas.fps, "Frame rate")) {
                 ForEach(rates, id: \.self) { rate in Text(rate.formatted() + " fps").tag(rate) }
             }
-            ColorPicker("Background", selection: swatch(projectField(\.canvas.background, "Canvas colour")), supportsOpacity: false)
+            ColorPicker("Background", selection: swatch(projectField(\.canvas.background, "Canvas color")), supportsOpacity: false)
             Theme.line.frame(height: 1).padding(.vertical, 4)
             Group {
                 LabeledContent("Duration", value: p.duration.clock)
