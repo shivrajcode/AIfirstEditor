@@ -6,6 +6,7 @@ import SwiftUI
 /// The picture, with its sound, size and full-screen controls.
 struct PreviewView: View {
     let session: EditorSession
+    let ui: EditorUI
     @State private var prefs = Prefs.shared
     @State private var muted = false
     @State private var full: FullPreviewWindow?
@@ -23,7 +24,7 @@ struct PreviewView: View {
     private func stage(_ area: CGSize) -> some View {
         let r = PreviewMath.picture(in: area, ratio: session.project.canvas.aspect.ratio, controls: CGSize(width: 92, height: 28))
         return ZStack(alignment: .topLeading) {
-            Stage(session: session, editable: true, active: full == nil)
+            Stage(session: session, editable: true, active: full == nil) { ui.panel = $0 }
                 .overlay {
                     if let p = session.playback.problem { ProblemCard(reason: p) { session.playback.show(session.project, force: true) } }
                     else if full != nil { Text("Playing full screen").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)) }
@@ -172,7 +173,8 @@ private struct Stage: NSViewRepresentable {
     var editable: Bool
     /// Only one view shows the player at a time, so frames are not drawn twice.
     var active: Bool
-    func makeNSView(context: Context) -> StageView { StageView(session, editable: editable) }
+    var open: (Panel) -> Void = { _ in }
+    func makeNSView(context: Context) -> StageView { StageView(session, editable: editable, open: open) }
     func updateNSView(_ v: StageView, context: Context) { v.active = active }
     static func dismantleNSView(_ v: StageView, coordinator: ()) { v.active = false }
 }
@@ -206,7 +208,7 @@ private final class StageOverlay: NSView {
 
 /// Shows the player and moves text, captions and clips. It follows the playhead only while paused, so playback costs nothing here.
 private final class StageView: NSView {
-    private let s: EditorSession, editable: Bool
+    private let s: EditorSession, editable: Bool, open: (Panel) -> Void
     private let host = PlayerHost(), overlay = StageOverlay()
     private var pressed: CGPoint?
     private var drag: (item: StageItem, centre: CGPoint)?
@@ -215,8 +217,8 @@ private final class StageView: NSView {
 
     var active = false { didSet { attach() } }
 
-    init(_ s: EditorSession, editable: Bool) {
-        self.s = s; self.editable = editable
+    init(_ s: EditorSession, editable: Bool, open: @escaping (Panel) -> Void) {
+        self.s = s; self.editable = editable; self.open = open
         super.init(frame: .zero)
         host.wantsLayer = true
         host.video.backgroundColor = .black
@@ -308,6 +310,10 @@ private final class StageView: NSView {
             // Dropped where it started: nothing was committed, so put the real project back.
             if s.project == before { s.playback.show(before) }
             refresh()
+        } else if editable, e.clickCount == 2, let i = PreviewMath.clickTarget(items(), at: unit(convert(e.locationInWindow, from: nil))) {
+            // The first click may have started playback, if the words were already selected.
+            s.playback.pause()
+            s.selection = [i.id]; open(i.kind == .captions ? .captions : .adjust)
         } else if let p = pressed {
             if editable, !s.playback.isPlaying, let i = PreviewMath.clickTarget(items(), at: unit(p)), !s.selection.contains(i.id) { s.selection = [i.id] }
             else { s.playback.toggle() }

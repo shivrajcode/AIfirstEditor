@@ -13,13 +13,16 @@ struct EditorView: View {
 
     var body: some View {
         GeometryReader { g in
+            // Saved widths can be too much for a smaller window; the preview always keeps some room.
+            let room = max(520, g.size.width - 46 - 10 - 280)
+            let chat = min(chatWidth, room - 230), side = min(panelWidth, room - chat)
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
                         rail
-                        panel.frame(width: panelWidth).frame(maxHeight: .infinity, alignment: .top).background(Theme.panel).clipped()
+                        panel.frame(width: side).frame(maxHeight: .infinity, alignment: .top).background(Theme.panel).clipped()
                         ResizeHandle(value: $panelWidth, range: 230...460, vertical: true)
-                        PreviewView(session: session).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        PreviewView(session: session, ui: ui).frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     ResizeHandle(value: $timelineHeight, range: 180...max(200, g.size.height - 260), vertical: false, inverted: true)
                     VStack(spacing: 0) {
@@ -29,7 +32,7 @@ struct EditorView: View {
                     .frame(height: min(timelineHeight, max(180, g.size.height - 260))).background(Theme.panel)
                 }
                 ResizeHandle(value: $chatWidth, range: 290...560, vertical: true, inverted: true)
-                ChatView(session: session, ui: ui).frame(width: chatWidth).frame(maxHeight: .infinity).background(Theme.panel)
+                ChatView(session: session, ui: ui).frame(width: chat).frame(maxHeight: .infinity).background(Theme.panel)
             }
         }
         .overlay(alignment: .top) { Notices(session: session, ui: ui).padding(.top, 10) }
@@ -41,11 +44,13 @@ struct EditorView: View {
     }
 
     private var rail: some View {
-        VStack(spacing: 4) {
-            ForEach(Panel.allCases, id: \.self) { p in IconButton(p.icon, p.title, on: ui.panel == p, size: 34) { ui.panel = p } }
-            Spacer()
+        ScrollView {
+            VStack(spacing: 4) {
+                ForEach(Panel.allCases, id: \.self) { p in IconButton(p.icon, p.title, on: ui.panel == p, size: 34) { ui.panel = p } }
+            }
+            .padding(.vertical, 8).frame(width: 46)
         }
-        .padding(.top, 8).frame(width: 46).background(Theme.panel)
+        .scrollIndicators(.never).scrollBounceBehavior(.basedOnSize).frame(width: 46).background(Theme.panel)
         .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
     }
 

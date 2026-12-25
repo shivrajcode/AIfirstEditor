@@ -141,7 +141,7 @@ enum Panel: String, CaseIterable {
             do {
                 try await e.export(p, to: url, settings: settings) { f in Task { @MainActor in if self.fraction != nil { self.fraction = f } } }
                 finished = url
-            } catch is CancellationError {} catch { s.notice = error.localizedDescription }
+            } catch is CancellationError {} catch MediaError.cancelled {} catch { s.notice = error.localizedDescription }
         }
     }
     func cancel() { exporter?.cancel() }
