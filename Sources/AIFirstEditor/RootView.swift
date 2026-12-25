@@ -56,7 +56,7 @@ private struct TabBar: View {
             if let s = w.session, let ui = w.activeUI { EditorHeader(session: s, ui: ui) }
             IconButton(Prefs.shared.dark ? "sun.max" : "moon", Prefs.shared.dark ? "Light theme" : "Dark theme") { Prefs.shared.dark.toggle() }
         }
-        .padding(.horizontal, 10).frame(height: 42)
+        .padding(.horizontal, 10).frame(height: 38).offset(y: -1)
         .background(WindowDragArea())
     }
 
@@ -73,7 +73,7 @@ private struct TabBar: View {
             }
         }
         .font(.system(size: 12)).foregroundStyle(on ? Theme.text : Theme.muted)
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, 10).frame(height: 26)
         .background(on ? Theme.selected : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
         .onTapGesture { w.select(id) }
         .accessibilityElement(children: .contain).accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityLabel(title)

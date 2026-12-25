@@ -393,7 +393,7 @@ final class TimelineCanvas: NSView {
             let over = list.first { p.y >= $0.y && p.y < $0.y + $0.h + 5 }?.track
             // Dragging a picture above the top video row makes a new layer.
             let top = list.first { s.project.tracks[$0.track].kind == .video }
-            let lift = ids.count == 1 && own.map { s.project.tracks[$0].kind == .video } == true && top.map { p.y < $0.y - 4 && own != $0.track || p.y < $0.y - 14 } == true
+            let lift = ids.count == 1 && own.map { s.project.tracks[$0].kind == .video } == true && top.map { p.y < $0.y - 4 } == true
             propose { q in
                 try q.move(ids, by: d, toTrack: lift ? q.addTrack(.video) : over)
             }

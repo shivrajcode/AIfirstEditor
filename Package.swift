@@ -19,5 +19,6 @@ let package = Package(
         .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore"]),
         .testTarget(name: "EditorEngineTests", dependencies: ["EditorEngine", "EditorAI"], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "EditorAITests", dependencies: ["EditorAI"]),
+        .testTarget(name: "AppTests", dependencies: ["AIFirstEditor"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )
