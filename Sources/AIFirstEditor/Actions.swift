@@ -139,19 +139,11 @@ import EditorEngine
                 try? await s.ensureTranscripts()
                 let gaps = s.project.silences(levels: try await s.audioLevels())
                 guard !gaps.isEmpty else { s.notice = "There are no long pauses to cut."; return }
-                try s.edit("Cut pauses") { p in
-                    let had = p.hasCaptions
-                    p.removeRanges(gaps)
-                    if had { _ = try? p.generateCaptions() }
-                }
+                try s.edit("Cut pauses") { $0.removeRanges(gaps) }
             } catch { s.notice = error.localizedDescription }
         }
     }
     func removeWords(_ w: Set<Int>) {
-        s.attempt("Cut words") { p in
-            let had = p.hasCaptions
-            try p.removeWords(w)
-            if had { _ = try? p.generateCaptions() }
-        }
+        s.attempt("Cut words") { try $0.removeWords(w) }
     }
 }

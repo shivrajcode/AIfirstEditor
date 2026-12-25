@@ -291,7 +291,7 @@ private struct CaptionCard: View {
             guard c.hex != style[keyPath: path].hex else { return }
             var s = style; s[keyPath: path] = c
             if s.singleWord { s.color = c }
-            restyle("Caption colour", key, s)
+            restyle("Caption color", key, s)
         }
     }
     private var shown: Binding<Bool> {
@@ -327,8 +327,8 @@ private struct CaptionCard: View {
                 Stepper("Words per caption", value: perCaption, in: 1...12).labelsHidden().controlSize(.small)
             }
             Flow(spacing: 8) {
-                if !style.singleWord { swatch("Text", color(\.color, "captionColor"), "Colour of the words") }
-                swatch("Spoken word", color(\.highlight, "captionHighlight"), "Colour of the word being spoken")
+                if !style.singleWord { swatch("Text", color(\.color, "captionColor"), "Color of the words") }
+                swatch("Spoken word", color(\.highlight, "captionHighlight"), "Color of the word being spoken")
             }
             Toggle("Uppercase", isOn: bind(\.uppercase, "Caption uppercase")).toggleStyle(.checkbox)
             buttons.buttonStyle(PillStyle())

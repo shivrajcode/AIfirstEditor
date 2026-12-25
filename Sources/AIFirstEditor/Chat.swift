@@ -151,7 +151,7 @@ struct VideoStyle: Identifiable, Hashable {
         .init(name: "Montage", icon: "square.stack.3d.up", kind: "Social", line: "Fast shots over music", prompt: "Make a fast montage from the library: the best second or two of each clip, varied motion, cut to a steady rhythm over the music in the library.", hue: 0.9),
         .init(name: "Product demo", icon: "shippingbox", kind: "Product", line: "Problem, product, result", prompt: "Make a product demo: open with the problem, show the product, then the result. Add lower thirds for the key features and finish with a call-to-action title.", hue: 0.6),
         .init(name: "Split screen", icon: "rectangle.split.1x2", kind: "Social", line: "Speaker below, footage above", prompt: "Make a split-screen version: the speaker in the bottom half, and matching footage from the library in the top half while they talk.", hue: 0.33),
-        .init(name: "Film look", icon: "film", kind: "Story", line: "Grain, soft contrast, slow zooms", prompt: "Give this a film look: light grain, a soft vignette, slightly faded colour, and slow zoom-ins on the longer shots. Do not change the cuts.", hue: 0.55),
+        .init(name: "Film look", icon: "film", kind: "Story", line: "Grain, soft contrast, slow zooms", prompt: "Give this a film look: light grain, a soft vignette, slightly faded color, and slow zoom-ins on the longer shots. Do not change the cuts.", hue: 0.55),
         .init(name: "Launch teaser", icon: "sparkles.tv", kind: "Product", line: "15 seconds of big words", prompt: "Make a 15 second launch teaser: short shots, one Big word on screen per beat, and a closing title with the product's name.", hue: 0.98),
     ]
 }

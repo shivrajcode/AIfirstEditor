@@ -28,7 +28,7 @@ public struct TimelineWord: Hashable, Sendable, Identifiable {
 
 extension Project {
     /// Clips that carry speech: anything transcribed with words, or else the sound on video tracks, or else all audio.
-    private var dialogueClips: [Clip] {
+    var dialogueClips: [Clip] {
         let audible = tracks.filter { !$0.isMuted }.flatMap { t in
             t.clips.filter { c in c.volume > 0 && (c.assetID.flatMap { asset($0) }?.hasAudio ?? false) }.map { (t.kind, $0) }
         }

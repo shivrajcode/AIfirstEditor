@@ -79,7 +79,7 @@ struct Args: Sendable {
     }
     func color(_ k: String) throws -> RGBA? {
         guard let s = string(k) else { return nil }
-        guard let c = RGBA(hex: s) else { throw ToolError("“\(k)” must be a hex colour such as #FFCC00.") }
+        guard let c = RGBA(hex: s) else { throw ToolError("“\(k)” must be a hex color such as #FFCC00.") }
         return c
     }
 }
@@ -167,8 +167,6 @@ extension ToolBox {
         }.joined(separator: "\n")
     }
 
-    fileprivate func refreshCaptions(_ p: inout Project) { if p.hasCaptions { _ = try? p.generateCaptions() } }
-
     fileprivate func summary(_ text: String) -> ToolResult {
         ToolResult(text: "\(text) The timeline is now \(String(format: "%.2f", host.project.duration.seconds)) s long.")
     }
@@ -240,7 +238,7 @@ private func applyLook(_ a: Args, _ c: inout Clip) throws {
 private let textProps: [String: JSON] = [
     "text": str("What it says. Use \\n for line breaks."), "x": num("Centre, 0 left to 1 right."), "y": num("Centre, 0 top to 1 bottom. Keep captions clear."),
     "size": num("Percent of the canvas's short side; 5 is a label, 12 is a title."), "font": str("PostScript name, e.g. AvenirNext-Heavy, HelveticaNeue-Bold, Impact, Didot."),
-    "color": str("Hex."), "background": str("Hex colour of a box behind the text, or \"none\"."), "stroke": str("Hex outline colour, or \"none\"."),
+    "color": str("Hex."), "background": str("Hex color of a box behind the text, or \"none\"."), "stroke": str("Hex outline color, or \"none\"."),
     "uppercase": flag("Show in capitals."), "animation": pick(TextContent.Animation.allCases.map(\.rawValue), "How it appears."),
 ]
 
@@ -380,7 +378,7 @@ extension ToolBox {
                 return b.summary("Added as \(ToolBox.short(id)).")
             },
 
-            make("update_clips", "Change how clips look, sound or move: layout, zoom, colour, effects, volume, fades, speed, transition, and the wording or style of text clips. Only the fields you send change.",
+            make("update_clips", "Change how clips look, sound or move: layout, zoom, color, effects, volume, fades, speed, transition, and the wording or style of text clips. Only the fields you send change.",
                  obj(lookProps.merging(textProps) { x, _ in x }.merging(["clip_ids": ids, "speed": num("0.1-10. Later clips on the track shift."), "transition": pick(["none"] + Transition.Kind.allCases.map(\.rawValue), "From the clip right before it."), "transition_duration": num("Seconds. Default 0.4.")]) { $1 }, required: ["clip_ids"]),
                  title: { "Adjusted \(count($0, "clip"))" }) { b, a in
                 let c = try b.clips(a), speed = try a.number("speed", in: 0.1...10)
@@ -396,7 +394,7 @@ extension ToolBox {
                         } catch { problem = error }
                     }
                     if let problem { throw problem }
-                    if let speed { for id in c { try p.setSpeed(id, speed) }; b.refreshCaptions(&p) }
+                    if let speed { for id in c { try p.setSpeed(id, speed) } }
                 }
                 return b.summary("Updated \(c.count).")
             },
@@ -412,7 +410,7 @@ extension ToolBox {
             },
 
             make("set_captions", "Turn on word-by-word captions for the whole video, or restyle them. Do this after cutting. Presets: \(CaptionStyle.presets.map(\.name).joined(separator: ", ")).",
-                 obj(["style": pick(CaptionStyle.presets.map(\.name), "Preset."), "size": num("Percent of the short side, usually 5-12."), "y": num("0 top to 1 bottom."), "max_words": num("Words shown at once."), "color": str("Hex."), "highlight": str("Hex colour of the spoken word."), "uppercase": flag("Capitals."), "remove": flag("Remove all captions.")]),
+                 obj(["style": pick(CaptionStyle.presets.map(\.name), "Preset."), "size": num("Percent of the short side, usually 5-12."), "y": num("0 top to 1 bottom."), "max_words": num("Words shown at once."), "color": str("Hex."), "highlight": str("Hex color of the spoken word."), "uppercase": flag("Capitals."), "remove": flag("Remove all captions.")]),
                  title: { $0["remove"]?.bool == true ? "Removed the captions" : "Captioned the video" }) { b, a in
                 if a.bool("remove") == true { try b.host.edit("Remove captions") { $0.removeCaptions() }; return ToolResult(text: "Captions removed.") }
                 try await b.host.ensureTranscripts()
@@ -432,7 +430,7 @@ extension ToolBox {
                 return ToolResult(text: "Added \(n) captions.")
             },
 
-            make("set_canvas", "Change the video's shape, frame rate or background colour.", obj(["aspect": pick(Canvas.Aspect.allCases.map(\.rawValue), "9:16 for reels and shorts."), "fps": num("1-120."), "background": str("Hex.")]),
+            make("set_canvas", "Change the video's shape, frame rate or background color.", obj(["aspect": pick(Canvas.Aspect.allCases.map(\.rawValue), "9:16 for reels and shorts."), "fps": num("1-120."), "background": str("Hex.")]),
                  title: { j in "Set the canvas\(j["aspect"]?.string.map { " to \($0)" } ?? "")" }) { b, a in
                 try b.host.edit("Canvas") { p in
                     if let v = try a.choice("aspect", Canvas.Aspect.self) { p.canvas.aspect = v }

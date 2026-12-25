@@ -34,7 +34,7 @@ import Testing
         let far = PreviewMath.moved(item, by: CGPoint(x: 0.2, y: 0.01), snap: near)
         #expect(abs(far.centre.x - 0.7) < 1e-9); #expect(far.centre.y == 0.5); #expect(far.guideY == 0.5 && far.guideX == nil)
         try PreviewMath.place(item, at: far.centre, in: &p)
-        #expect(p.clip(text)?.text?.x == far.centre.x)
+        #expect(try #require(p.clip(text)?.text?.x) == Double(far.centre.x))
         let lost = PreviewMath.moved(item, by: CGPoint(x: 9, y: -9), snap: near).centre
         #expect(lost.x <= 1 && lost.y >= 0)
     }

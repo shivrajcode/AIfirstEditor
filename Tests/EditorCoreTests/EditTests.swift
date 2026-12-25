@@ -180,3 +180,32 @@ struct SplitMix: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
+
+/// Cuts and speed changes move captions; they never rewrite wording the person edited or show captions they hid.
+@Test func handEditedCaptionsSurviveCutsAndSpeed() throws {
+    var (p, id) = sample()
+    let a = p.assets[0].id
+    func w(_ t: String, _ x: Double, _ y: Double) -> Transcript.Word { .init(text: t, start: s(x), end: s(y)) }
+    p.transcripts[a.uuidString] = Transcript(language: "en", words: [w("Helo", 1, 2), w("um", 2, 3), w("there.", 3, 4), w("Bye", 6, 8)])
+    #expect(try p.generateCaptions() == 2)
+    let ti = try #require(p.tracks.firstIndex { $0.kind == .caption })
+    var words = try #require(p.tracks[ti].clips[0].captionWords)
+    words[0].text = "Hello"
+    p.tracks[ti].clips[0].content = .caption(words)
+    p.tracks[ti].isHidden = true
+    func text() -> [[String]] { p.tracks[ti].clips.map { $0.captionWords!.map(\.text) } }
+
+    try p.removeWords([1])
+    #expect(text() == [["Hello", "there."], ["Bye"]])
+    #expect(p.tracks[ti].clips[0].span == TimeSpan(start: 1, end: 3))
+    #expect(p.tracks[ti].clips[1].span == TimeSpan(start: 5, end: 7))
+
+    // The main clip is now two pieces, 0-2 s and 2-9 s.
+    try p.setSpeed(id, 2)
+    #expect(text() == [["Hello", "there."], ["Bye"]])
+    #expect(p.tracks[ti].clips[0].span == TimeSpan(start: 0.5, end: 2))
+    #expect(p.tracks[ti].clips[0].captionWords?.map(\.start) == [s(0), s(0.5)])
+    #expect(p.tracks[ti].clips[1].span == TimeSpan(start: 4, end: 6))
+    #expect(p.tracks[ti].isHidden)
+    check(p)
+}

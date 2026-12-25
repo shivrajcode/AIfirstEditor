@@ -50,6 +50,25 @@ extension Clip {
     }
 }
 
+extension Clip {
+    /// This caption after the timeline changed underneath it: `map` gives new times, and words whose middle fails `keep` go.
+    /// Edited wording and grouping survive, which rebuilding from the transcript would lose.
+    fileprivate func remapped(keep: (MediaTime) -> Bool = { _ in true }, _ map: (MediaTime) -> MediaTime) -> Clip? {
+        guard case .caption(let words) = content else { return self }
+        let from = map(start), to = map(end)
+        let kept = words.filter { keep(start + MediaTime(ticks: ($0.start.ticks + $0.end.ticks) / 2)) }
+        guard to > from, !kept.isEmpty || words.isEmpty else { return nil }
+        var c = self
+        c.start = from
+        c.duration = to - from
+        c.content = .caption(kept.map {
+            CaptionWord(text: $0.text, start: max(.zero, map(start + $0.start) - from), end: min(to - from, map(start + $0.end) - from))
+        })
+        c.fadeIn = min(c.fadeIn, c.duration); c.fadeOut = min(c.fadeOut, c.duration)
+        return c
+    }
+}
+
 extension Project {
     public var minimumClip: MediaTime { MediaTime(seconds: 1 / max(canvas.fps, 1)) }
 
@@ -209,6 +228,10 @@ extension Project {
         for ti in tracks.indices {
             var out: [Clip] = []
             for c in tracks[ti].clips where !isMusic(tracks[ti], c) {
+                if tracks[ti].kind == .caption {
+                    if let n = c.remapped(keep: { t in !cuts.contains { $0.contains(t) } }, map) { out.append(n) }
+                    continue
+                }
                 var cursor = c.start
                 var pieces: [TimeSpan] = []
                 for cut in cuts where cut.overlaps(c.span) {
@@ -348,16 +371,24 @@ extension Project {
     /// Changes playback speed. Later clips on the same track shift so nothing overlaps or leaves a gap.
     public mutating func setSpeed(_ id: UUID, _ speed: Double) throws {
         guard speed.isFinite, (0.1...10).contains(speed) else { throw EditError.invalid("Speed must be between 0.1x and 10x.") }
+        let spoken = Set(dialogueClips.map(\.id))
         for cid in linked([id]) {
             guard let l = location(of: cid) else { continue }
             var c = tracks[l.track].clips[l.clip]
             guard c.assetID != nil else { continue }
-            let oldEnd = c.end
-            c.duration = c.duration.scaled(by: c.speed / speed)
+            let oldEnd = c.end, rate = c.speed / speed
+            c.duration = c.duration.scaled(by: rate)
             guard c.duration >= minimumClip else { throw EditError.invalid("The clip would be shorter than one frame at that speed.") }
             c.speed = speed
             tracks[l.track].clips[l.clip] = c
             for i in tracks[l.track].clips.indices where i > l.clip { tracks[l.track].clips[i].start += c.end - oldEnd }
+            guard spoken.contains(cid) else { continue }
+            // Captions stay on the words they belong to.
+            for ti in tracks.indices where tracks[ti].kind == .caption {
+                tracks[ti].clips = tracks[ti].clips.compactMap { caption in
+                    caption.remapped { t in t <= c.start ? t : t < oldEnd ? c.start + (t - c.start).scaled(by: rate) : t + (c.end - oldEnd) }
+                }
+            }
         }
     }
 
